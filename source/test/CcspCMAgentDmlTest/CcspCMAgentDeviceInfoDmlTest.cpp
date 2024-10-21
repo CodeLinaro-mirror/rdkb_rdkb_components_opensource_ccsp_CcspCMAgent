@@ -724,10 +724,9 @@ TEST_F(CcspCMAgentDeviceInfoDmlTestFixture, DeviceInfo_GetParamStringValue_Firmw
 
 TEST_F(CcspCMAgentDeviceInfoDmlTestFixture, DeviceInfo_SetParamBoolValue_FirmwareDownloadNow_Enable_dlstatus150)
 {
-    BOOL bValue = TRUE;
-    int comparisonResult = 0;
     const char *ParamName = "X_RDKCENTRAL-COM_FirmwareDownloadNow";
-
+    BOOL bValue = TRUE;
+    
     g_pCosaBEManager = (PCOSA_BACKEND_MANAGER_OBJECT)malloc(sizeof(COSA_BACKEND_MANAGER_OBJECT));
     ASSERT_NE(g_pCosaBEManager, nullptr);
 
@@ -735,21 +734,21 @@ TEST_F(CcspCMAgentDeviceInfoDmlTestFixture, DeviceInfo_SetParamBoolValue_Firmwar
     ASSERT_NE(g_pCosaBEManager->hDI, nullptr);
 
     PCOSA_DATAMODEL_DEVICEINFO pMyObject = (PCOSA_DATAMODEL_DEVICEINFO)g_pCosaBEManager->hDI;
+    ASSERT_NE(pMyObject, nullptr); 
 
-    pMyObject->Download_Control_Flag = TRUE;
+    pMyObject->Download_Control_Flag = FALSE; 
 
-    EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("X_RDKCENTRAL-COM_FirmwareDownloadNow"), strlen("X_RDKCENTRAL-COM_FirmwareDownloadNow"), StrEq(ParamName), _, _, _))
-        .Times(1)
-        .WillOnce(DoAll(SetArgPointee<3>(comparisonResult), Return(EOK)));
-
-    memset(pMyObject->Firmware_To_Download, 0, sizeof(pMyObject->Firmware_To_Download));
     strncpy(pMyObject->Firmware_To_Download, "CGA4332COM_7.6s3_DEV_sey.bin", sizeof(pMyObject->Firmware_To_Download) - 1);
     pMyObject->Firmware_To_Download[sizeof(pMyObject->Firmware_To_Download) - 1] = '\0';
 
-    memset(pMyObject->DownloadURL, 0, sizeof(pMyObject->DownloadURL));
     strncpy(pMyObject->DownloadURL, "https://dac15cdlserver.ae.ccp.xcal.tv/Images", sizeof(pMyObject->DownloadURL) - 1);
     pMyObject->DownloadURL[sizeof(pMyObject->DownloadURL) - 1] = '\0';
 
+    EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("X_RDKCENTRAL-COM_FirmwareDownloadNow"), 
+                                               strlen("X_RDKCENTRAL-COM_FirmwareDownloadNow"), 
+                                               StrEq(ParamName), _, _, _))
+        .Times(1)
+        .WillOnce(Return(EOK)); 
 
     EXPECT_CALL(*g_safecLibMock, _strncpy_s_chk(_, _, _, _, _, _))
         .Times(2)
@@ -769,23 +768,25 @@ TEST_F(CcspCMAgentDeviceInfoDmlTestFixture, DeviceInfo_SetParamBoolValue_Firmwar
 
     EXPECT_CALL(*g_cmHALMock, cm_hal_Set_HTTP_Download_Url(_, StrEq("CGA4332COM_7.6s3_DEV_sey.bin")))
         .Times(2)
-        .WillRepeatedly(testing::Return(0));
+        .WillRepeatedly(Return(0));
 
     EXPECT_CALL(*g_cmHALMock, cm_hal_Get_HTTP_Download_Status())
         .Times(2)
-        .WillRepeatedly(testing::Return(150));
+        .WillRepeatedly(Return(150));
 
     EXPECT_CALL(*g_cmHALMock, cm_hal_Set_HTTP_Download_Interface(_))
-       .Times(2)
-       .WillRepeatedly(testing::Return(0));
+        .Times(2)
+        .WillRepeatedly(Return(0));
 
     EXPECT_CALL(*g_cmHALMock, cm_hal_HTTP_Download())
         .Times(testing::AtLeast(1))
-        .WillRepeatedly(testing::Return(0));
+        .WillRepeatedly(Return(0));
 
     EXPECT_EQ(CosaDmlDIDownloadNow((ANSC_HANDLE)pMyObject), ANSC_STATUS_SUCCESS);
 
     EXPECT_EQ(DeviceInfo_SetParamBoolValue(NULL, (char*)ParamName, bValue), TRUE);
+
+    EXPECT_TRUE(pMyObject->Download_Control_Flag);
 
     free(g_pCosaBEManager->hDI);
     g_pCosaBEManager->hDI = NULL;
@@ -806,10 +807,13 @@ TEST_F(CcspCMAgentDeviceInfoDmlTestFixture, DeviceInfo_SetParamBoolValue_Firmwar
     ASSERT_NE(g_pCosaBEManager->hDI, nullptr);
 
     PCOSA_DATAMODEL_DEVICEINFO pMyObject = (PCOSA_DATAMODEL_DEVICEINFO)g_pCosaBEManager->hDI;
+    ASSERT_NE(pMyObject, nullptr); 
 
     pMyObject->Download_Control_Flag = TRUE;
 
-    EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("X_RDKCENTRAL-COM_FirmwareDownloadNow"), strlen("X_RDKCENTRAL-COM_FirmwareDownloadNow"), StrEq(ParamName), _, _, _))
+    EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("X_RDKCENTRAL-COM_FirmwareDownloadNow"), 
+                                               strlen("X_RDKCENTRAL-COM_FirmwareDownloadNow"), 
+                                               StrEq(ParamName), _, _, _))
         .Times(1)
         .WillOnce(DoAll(SetArgPointee<3>(comparisonResult), Return(EOK)));
 
@@ -820,7 +824,6 @@ TEST_F(CcspCMAgentDeviceInfoDmlTestFixture, DeviceInfo_SetParamBoolValue_Firmwar
     memset(pMyObject->DownloadURL, 0, sizeof(pMyObject->DownloadURL));
     strncpy(pMyObject->DownloadURL, "https://dac15cdlserver.ae.ccp.xcal.tv/Images", sizeof(pMyObject->DownloadURL) - 1);
     pMyObject->DownloadURL[sizeof(pMyObject->DownloadURL) - 1] = '\0';
-
 
     EXPECT_CALL(*g_safecLibMock, _strncpy_s_chk(_, _, _, _, _, _))
         .Times(2)
@@ -840,11 +843,11 @@ TEST_F(CcspCMAgentDeviceInfoDmlTestFixture, DeviceInfo_SetParamBoolValue_Firmwar
 
     EXPECT_CALL(*g_cmHALMock, cm_hal_Set_HTTP_Download_Url(_, StrEq("CGA4332COM_7.6s3_DEV_sey.bin")))
         .Times(2)
-        .WillRepeatedly(testing::Return(0));
+        .WillRepeatedly(Return(0));
 
     EXPECT_CALL(*g_cmHALMock, cm_hal_Get_HTTP_Download_Status())
         .Times(2)
-        .WillRepeatedly(testing::Return(200));
+        .WillRepeatedly(Return(200));
 
     EXPECT_EQ(CosaDmlDIDownloadNow((ANSC_HANDLE)pMyObject), ANSC_STATUS_FAILURE);
 

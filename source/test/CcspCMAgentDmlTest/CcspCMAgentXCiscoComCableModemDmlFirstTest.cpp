@@ -6362,31 +6362,42 @@ TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem
     g_pCosaBEManager = NULL;
 }
 
-TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem_SetParamStringValue_RequestOperationalStatus)
-{
-    const char *ParamName = "RequestOperationalStatus";
+TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem_SetParamStringValue_RequestOperationalStatus) {
+    const char* ParamName = "RequestOperationalStatus";
     char pString[256] = "1";
 
-    g_pCosaBEManager = (PCOSA_BACKEND_MANAGER_OBJECT)malloc(sizeof(COSA_BACKEND_MANAGER_OBJECT));
-    ASSERT_NE(g_pCosaBEManager, nullptr);
+    if (g_pCosaBEManager == nullptr) {
+        g_pCosaBEManager = static_cast<PCOSA_BACKEND_MANAGER_OBJECT>(malloc(sizeof(COSA_BACKEND_MANAGER_OBJECT)));
+        ASSERT_NE(g_pCosaBEManager, nullptr) << "g_pCosaBEManager allocation failed!";
+        
+        g_pCosaBEManager->hCM = nullptr;
+    }
 
-    g_pCosaBEManager->hCM = (PCOSA_DATAMODEL_CABLEMODEM)malloc(sizeof(COSA_DATAMODEL_CABLEMODEM));
-    ASSERT_NE(g_pCosaBEManager->hCM, nullptr);
+    if (g_pCosaBEManager->hCM == nullptr) {
+        g_pCosaBEManager->hCM = static_cast<PCOSA_DATAMODEL_CABLEMODEM>(malloc(sizeof(COSA_DATAMODEL_CABLEMODEM)));
+        ASSERT_NE(g_pCosaBEManager->hCM, nullptr) << "hCM allocation failed!";
+        
+        memset(g_pCosaBEManager->hCM, 0, sizeof(COSA_DATAMODEL_CABLEMODEM));
+    }
 
-    PCOSA_DATAMODEL_CABLEMODEM pMyObject = (PCOSA_DATAMODEL_CABLEMODEM)g_pCosaBEManager->hCM;
+    PCOSA_DATAMODEL_CABLEMODEM pMyObject = static_cast<PCOSA_DATAMODEL_CABLEMODEM>(g_pCosaBEManager->hCM);
+    ASSERT_NE(pMyObject, nullptr) << "pMyObject is NULL!";
 
     PCOSA_DML_CM_WANCFG pWanCfg = &pMyObject->CmWanCfg;
-
     pWanCfg->MonitorOperStatusAndNotify = FALSE;
 
     EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("MDDIPOverride"),
                                                strlen("MDDIPOverride"),
                                                StrEq(ParamName), _, _, _))
-        .Times(1);
+        .Times(1)
+        .WillOnce(DoAll(SetArgPointee<3>(-1), Return(EOK)));
+
     EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("RequestPhyStatus"),
                                                strlen("RequestPhyStatus"),
                                                StrEq(ParamName), _, _, _))
-        .Times(1);
+        .Times(1)
+        .WillOnce(DoAll(SetArgPointee<3>(-1), Return(EOK)));
+
     EXPECT_CALL(*g_safecLibMock, _strcmp_s_chk(StrEq("RequestOperationalStatus"),
                                                strlen("RequestOperationalStatus"),
                                                StrEq(ParamName), _, _, _))
@@ -6397,12 +6408,15 @@ TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem
         .Times(1)
         .WillOnce(Return(EOK));
 
-    EXPECT_EQ(X_CISCO_COM_CableModem_SetParamStringValue(NULL, (char*)ParamName, pString), TRUE);
+    EXPECT_EQ(X_CISCO_COM_CableModem_SetParamStringValue(nullptr, const_cast<char*>(ParamName), pString), TRUE);
+
+    EXPECT_STREQ(pWanCfg->wanInstanceNumber, pString);
+    EXPECT_EQ(pWanCfg->MonitorOperStatusAndNotify, TRUE);
 
     free(g_pCosaBEManager->hCM);
-    g_pCosaBEManager->hCM = NULL;
+    g_pCosaBEManager->hCM = nullptr;
     free(g_pCosaBEManager);
-    g_pCosaBEManager = NULL;
+    g_pCosaBEManager = nullptr;
 }
 
 TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem_SetParamStringValue_PostCfgWanFinalize)
@@ -6463,14 +6477,13 @@ TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem
     g_pCosaBEManager->hCM = (PCOSA_DATAMODEL_CABLEMODEM)malloc(sizeof(COSA_DATAMODEL_CABLEMODEM));
     ASSERT_NE(g_pCosaBEManager->hCM, nullptr);
 
-    PCOSA_DATAMODEL_CABLEMODEM pMyObject = (PCOSA_DATAMODEL_CABLEMODEM)g_pCosaBEManager->hCM;
-
-    EXPECT_EQ(X_CISCO_COM_CableModem_Validate(NULL, pReturnParamName, &uLength), TRUE);
+    BOOL result = X_CISCO_COM_CableModem_Validate(NULL, pReturnParamName, &uLength);
+    EXPECT_EQ(result, TRUE);
 
     free(g_pCosaBEManager->hCM);
-    g_pCosaBEManager->hCM = NULL;
+    g_pCosaBEManager->hCM = nullptr;
     free(g_pCosaBEManager);
-    g_pCosaBEManager = NULL;
+    g_pCosaBEManager = nullptr;
 }
 
 /*
